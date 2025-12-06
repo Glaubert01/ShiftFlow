@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/* =========================
+   ENUMS
+========================= */
+
+enum Cargo {
+  OPERADOR_I
+  OPERADOR_II
+  OPERADOR_III
+  LIDER_TURNO
+  SUPERVISOR
+  GERENTE
+  STAFF
+  INSPETOR
+  TECNICO
+  MECANICO
+  ELETRICISTA
+}
+
+enum LetraTurno {
+  A
+  B
+  C
+  D
+}
+
+enum StatusPresenca {
+  PRESENTE
+  DISPENSA_MEDICA
+  TREINAMENTO
+  AFASTADO
+  COMPENSACAO
+  FALTA
+  FERIAS
+}
+
+/* =========================
+   SUPERVISAO
+========================= */
+
+model Supervisao {
+  id        Int      @id @default(autoincrement())
+  nome      String   @unique
+
+  postos    PostoTrabalho[]
+  usuarios  Usuario[]
+  operadores Operador[]
+}
+
+/* =========================
+   USUARIO (Líder / Supervisor / Gerente)
+========================= */
+
+model Usuario {
+  id           Int       @id @default(autoincrement())
+  nome         String
+  matricula    String    @unique
+  senhaHash    String
+  cargo        Cargo
+  letraTurno   LetraTurno?
+
+  supervisaoId Int
+  supervisao   Supervisao @relation(fields: [supervisaoId], references: [id])
+
+  turnos       Turno[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/* =========================
+   OPERADOR
+========================= */
+
+model Operador {
+  id           Int       @id @default(autoincrement())
+  nome         String
+  matricula    String    @unique
+  cargo        Cargo
+  letraTurno   LetraTurno
+
+  supervisaoId Int
+  supervisao   Supervisao @relation(fields: [supervisaoId], references: [id])
+
+  alocacoes    Alocacao[]
+}
+
+/* =========================
+   POSTO DE TRABALHO
+========================= */
+
+model PostoTrabalho {
+  id           Int      @id @default(autoincrement())
+  nome         String
+  ativo        Boolean  @default(true)
+
+  supervisaoId Int
+  supervisao   Supervisao @relation(fields: [supervisaoId], references: [id])
+
+  alocacoes    Alocacao[]
+}
+
+/* =========================
+   TURNO
+========================= */
+
+model Turno {
+  id           Int      @id @default(autoincrement())
+  data         DateTime
+  letra        LetraTurno
+
+  liderId      Int
+  lider        Usuario  @relation(fields: [liderId], references: [id])
+
+  alocacoes    Alocacao[]
+
+  iniciadoEm   DateTime @default(now())
+  finalizadoEm DateTime?
+}
+
+/* =========================
+   ALOCACAO
+========================= */
+
+model Alocacao {
+  id              Int      @id @default(autoincrement())
+
+  turnoId         Int
+  turno           Turno    @relation(fields: [turnoId], references: [id])
+
+  operadorId      Int
+  operador        Operador @relation(fields: [operadorId], references: [id])
+
+  postoId         Int?
+  posto           PostoTrabalho? @relation(fields: [postoId], references: [id])
+
+  status          StatusPresenca
+  horaExtra       Boolean  @default(false)
+  observacao      String?
+
+  criadoEm        DateTime @default(now())
+}
