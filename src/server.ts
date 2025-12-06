@@ -2,10 +2,15 @@ import express from "express";
 import dotenv from "dotenv";
 import authRoutes from "./routes/auth.routes";
 import meRoutes from "./routes/me.routes";
+import turnoRoutes from "./routes/turno.routes";
+import operadorRoutes from "./routes/operador.routes";
 
 dotenv.config();
 
 const app = express();
+
+app.use(turnoRoutes);
+app.use(operadorRoutes);
 
 // ✅ Middleware para JSON
 app.use(express.json());
